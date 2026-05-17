@@ -1,0 +1,146 @@
+local Players = game:GetService("Players")
+local CoreGui = game:GetService("CoreGui")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local pgui = CoreGui:FindFirstChild("RobloxGui") or CoreGui
+
+if pgui:FindFirstChild("LightWaypointsLoop") then
+    pgui.LightWaypointsLoop:Destroy()
+end
+
+local points = {
+    Vector3.new(538.2, 19.9, -1025.2),
+    Vector3.new(537.3, 19.9, -1053.4),
+    Vector3.new(566.4, 19.9, -1052.8),
+    Vector3.new(565.9, 19.9, -1024.2),
+    Vector3.new(547.5, 19.9, -1032.0),
+    Vector3.new(557.0, 19.9, -1031.0),
+    Vector3.new(558.2, 19.9, -1041.7),
+    Vector3.new(548.9, 19.9, -1043.4)
+}
+
+local isRunning = false
+local currentTween = nil
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "LightWaypointsLoop"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = pgui
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 220, 0, 110)
+mainFrame.Position = UDim2.new(0.5, -110, 0.4, -55)
+mainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Parent = screenGui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 6)
+corner.Parent = mainFrame
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -40, 0, 30)
+title.Position = UDim2.new(0, 12, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = "Waypoint Walker"
+title.TextColor3 = Color3.fromRGB(200, 200, 200)
+title.TextSize = 13
+title.Font = Enum.Font.GothamBold
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = mainFrame
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 30, 0, 30)
+closeBtn.Position = UDim2.new(1, -32, 0, 0)
+closeBtn.BackgroundTransparency = 1
+closeBtn.Text = "×"
+closeBtn.TextColor3 = Color3.fromRGB(140, 140, 140)
+closeBtn.TextSize = 18
+closeBtn.Font = Enum.Font.Gotham
+closeBtn.Parent = mainFrame
+
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(1, -24, 0, 35)
+toggleBtn.Position = UDim2.new(0, 12, 0, 40)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(40, 70, 40)
+toggleBtn.BorderSizePixel = 0
+toggleBtn.Text = "Запустить"
+toggleBtn.TextColor3 = Color3.fromRGB(230, 230, 230)
+toggleBtn.TextSize = 13
+toggleBtn.Font = Enum.Font.GothamMedium
+toggleBtn.Parent = mainFrame
+
+local btnCorner = Instance.new("UICorner")
+btnCorner.CornerRadius = UDim.new(0, 4)
+btnCorner.Parent = toggleBtn
+
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(1, -24, 0, 20)
+statusLabel.Position = UDim2.new(0, 12, 0, 80)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = "Статус: Отключен"
+statusLabel.TextColor3 = Color3.fromRGB(130, 130, 130)
+statusLabel.TextSize = 11
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.TextXAlignment = Enum.TextXAlignment.Center
+statusLabel.Parent = mainFrame
+
+local function startWalking()
+    isRunning = true
+    toggleBtn.Text = "Остановить"
+    toggleBtn.BackgroundColor3 = Color3.fromRGB(80, 35, 35)
+    
+    task.spawn(function()
+        while isRunning do
+            for i, targetPos in ipairs(points) do
+                if not isRunning then break end
+                
+                local char = player.Character
+                local root = char and char:FindFirstChild("HumanoidRootPart")
+                
+                if root then
+                    statusLabel.Text = "Идет к метке: " .. i
+                    
+                    local distance = (root.Position - targetPos).Magnitude
+                    local speed = 16
+                    local duration = distance / speed
+                    
+                    local tweenInfo = TweenInfo.new(duration, Enum.EasingStyle.Linear)
+                    currentTween = TweenService:Create(root, tweenInfo, {CFrame = CFrame.new(targetPos)})
+                    currentTween:Play()
+                    
+                    currentTween.Completed:Wait()
+                    currentTween = nil
+                end
+                task.wait(0.1)
+            end
+        end
+    end)
+end
+
+local function stopWalking()
+    isRunning = false
+    if currentTween then
+        currentTween:Cancel()
+        currentTween = nil
+    end
+    toggleBtn.Text = "Запустить"
+    toggleBtn.BackgroundColor3 = Color3.fromRGB(40, 70, 40)
+    statusLabel.Text = "Статус: Отключен"
+end
+
+toggleBtn.MouseButton1Click:Connect(function()
+    if isRunning then
+        stopWalking()
+    else
+        startWalking()
+    end
+end)
+
+closeBtn.MouseButton1Click:Connect(function()
+    stopWalking()
+    screenGui:Destroy()
+end)
